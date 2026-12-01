@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1주일 요일별 공부 계획표 & 본강의 따라잡기</title>
+  <style>
+    body { font-family: sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 18px; }
+    .box { max-width: 980px; margin: 0 auto; background: #1e293b; padding: 22px; border-radius: 14px; }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #38bdf8; }
+    .sub { color: #94a3b8; font-size: 13px; margin-bottom: 18px; }
+    .sec-title { font-size: 15px; font-weight: bold; color: #e2e8f0; margin: 18px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #334155; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .col { flex: 1 1 165px; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: bold; }
+    input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; }
+    .auto-note { font-size: 12px; color: #38bdf8; margin: -6px 0 14px; line-height: 1.45; }
+
+    .catchup-banner { background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; line-height: 1.55; }
+    .catchup-title { font-size: 15px; font-weight: bold; color: #4ade80; margin-bottom: 4px; }
+    .catchup-warn { color: #fbbf24; }
+    .catchup-sub { font-size: 13px; color: #cbd5e1; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #cbd5e1; margin-bottom: 8px; align-items: center; }
+    .lg-item { display: flex; align-items: center; gap: 6px; }
+    .lg-box { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #64748b; display: inline-block; }
+    .lg-free { background: #0f172a; }
+    .lg-busy { background: #ef4444; border-color: #fca5a5; }
+
+    .tt-wrap { overflow-x: auto; background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
+    table.tt { width: 100%; border-collapse: collapse; min-width: 560px; user-select: none; }
+    table.tt th, table.tt td { border: 1px solid #334155; text-align: center; font-size: 12px; }
+    table.tt th { background: #1e293b; color: #38bdf8; padding: 7px 4px; }
+    table.tt th.time-col { width: 74px; color: #94a3b8; }
+    table.tt td.slot { height: 28px; cursor: pointer; background: #0f172a; color: #64748b; }
+    table.tt td.slot.busy { background: #dc2626; color: #ffffff; font-weight: bold; }
+
+    .btn-bar { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    button.btn-run { flex: 2 1 240px; padding: 13px; background: #0284c7; color: #fff; font-size: 15px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; }
+    button.btn-clear { flex: 1 1 140px; padding: 13px; background: #334155; color: #e2e8f0; font-size: 13px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; }
+
+    .result-box { margin-top: 20px; background: #0f172a; padding: 16px; border-radius: 12px; }
+    .summary { font-size: 14px; font-weight: bold; color: #38bdf8; margin-bottom: 14px; line-height: 1.5; }
+    .plan-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    @media (max-width: 820px) { .plan-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px; font-size: 12px; }
+    .plan-day { font-weight: bold; font-size: 14px; color: #f8fafc; margin-bottom: 4px; border-bottom: 1px solid #334155; padding-bottom: 4px; }
+    .plan-lec { font-size: 16px; font-weight: bold; color: #4ade80; margin: 6px 0 2px; }
+    .plan-time { color: #cbd5e1; font-size: 11px; margin-bottom: 6px; line-height: 1.4; }
+    .plan-items { font-size: 11px; color: #94a3b8; line-height: 1.4; }
+    .leftover { margin-top: 14px; padding: 12px; background: #1e293b; border-left: 4px solid #fbbf24; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+    .debug-txt { margin-top: 10px; font-size: 12px; color: #a5f3fc; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>1주일 요일별 공부 계획표 & 본강의 따라잡기</h1>
+    <div class="sub">밀린 시작일과 계산일을 넣으면 쌓인 강의 수와, 새 본강의를 포함해 언제 따라잡는지 계산합니다.</div>
+
+    <div class="sec-title">1. 밀린 날짜 및 강의 시간표 설정</div>
+    <div class="row">
+      <div class="col">
+        <label>안 듣기 시작한 날짜</label>
+        <input type="date" id="missedStartDate" value="2026-11-24" />
+      </div>
+      <div class="col">
+        <label>계산기 돌리는 날 (오늘)</label>
+        <input type="date" id="calcDate" value="2026-12-01" />
+      </div>
+      <div class="col">
+        <label>강의 올라오는 요일 기준</label>
+        <select id="uploadRule">
+          <option value="all" selected>매일(월~일, 7일)</option>
+          <option value="mon_sat">월~토 (주 6일)</option>
+          <option value="weekdays">평일(월~금, 주 5일)</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>하루 회차 수 (강/일)</label>
+        <input type="number" id="dailySessions" value="4" min="1" />
+      </div>
+    </div>
+    <div class="auto-note" id="dateCalcNote">계산 대기 중</div>
+
+    <div class="row">
+      <div class="col">
+        <label>1강당 길이 (분)</label>
+        <input type="number" id="lecMin" value="50" min="10" />
+      </div>
+      <div class="col">
+        <label>재생 배속</label>
+        <select id="speed">
+          <option value="1.0">1.0배속</option>
+          <option value="1.4">1.4배속</option>
+          <option value="1.6">1.6배속</option>
+          <option value="1.8" selected>1.8배속</option>
+          <option value="2.0">2.0배속</option>
+        </select>
+      </div>
+      <div class="col">
+        <label>하루 최대 공부 한도 (분)</label>
+        <input type="number" id="dayCap" value="360" min="30" step="30" />
+      </div>
+      <div class="col">
+        <label>추격 시뮬레이션 최대 기간(주)</label>
+        <select id="maxSimWeeks">
+          <option value="4" selected>최대 4주 내 확인</option>
+          <option value="8">최대 8주 내 확인</option>
+          <option value="12">최대 12주 내 확인</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="catchupBanner" class="catchup-banner">
+      <div id="catchupTitle" class="catchup-title">아래 계산하기 버튼을 눌러주세요</div>
+      <div id="catchupSub" class="catchup-sub"></div>
+    </div>
+
+    <div class="sec-title">2. 시간표 클릭 (공부할 수 없는 시간 선택)</div>
+    <div class="legend">
+      <span class="lg-item"><span class="lg-box lg-free"></span> 공부 가능 칸</span>
+      <span class="lg-item"><span class="lg-box lg-busy"></span> 클릭됨 = 공부 불가(1칸당 60분 차감)</span>
+    </div>
+
+    <div class="tt-wrap">
+      <table class="tt" id="timetable"></table>
+    </div>
+
+    <div class="btn-bar">
+      <button type="button" class="btn-run" id="calcBtn">1주일 요일별 계획 & 따라잡는 날 계산하기</button>
+      <button type="button" class="btn-clear" id="clearBtn">선택 초기화</button>
+    </div>
+    <div id="debugTxt" class="debug-txt"></div>
+
+    <div id="resultBox" class="result-box">
+      <div id="summary" class="summary"></div>
+      <div id="planGrid" class="plan-grid"></div>
+      <div id="leftoverBox" class="leftover"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+      var HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+      var busySet = {};
+      var runCount = 0;
+
+      function numVal(id, defVal) {
+        var el = document.getElementById(id);
+        if (!el) return defVal;
+        var n = parseInt(el.value, 10);
+        if (isNaN(n)) n = parseFloat(el.value);
+        return isNaN(n) ? defVal : n;
+      }
+
+      function weeklyUploadFactor(rule) {
+        if (rule === "weekdays") return 5 / 7;
+        if (rule === "mon_sat") return 6 / 7;
+        return 1;
+      }
+
+      function getKoDayByOffset(startDateObj, offsetDays) {
+        // 2026-12-01은 화요일(인덱스 1: 월, 2: 화...)
+        var baseDow = startDateObj.getDay(); // 0:일 ~ 6:토
+        var targetDow = (baseDow + offsetDays) % 7;
+        var map = ["일", "월", "화", "수", "목", "금", "토"];
+        return map[targetDow];
+      }
+
+      function addDaysText(dateStr, addDays) {
+        var parts = dateStr.split("-");
+        if (parts.length !== 3) return "+" + addDays + "일 뒤";
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + addDays);
+        var mm = String(d.getMonth() + 1).padStart(2, "0");
+        var dd = String(d.getDate()).padStart(2, "0");
+        var ko = getKoDayByOffset(new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])), addDays);
+        return d.getFullYear() + "-" + mm + "-" + dd + " (" + ko + "요일)";
+      }
+
+      function getDayCapacity(koDay, realMin, dayCap) {
+        var busyCount = 0;
+        for (var h = 0; h < HOURS.length; h++) {
+          if (busySet[koDay + "_" + HOURS[h]]) busyCount++;
+        }
+        var busyMins = busyCount * 60;
+        var availMins = Math.max(0, dayCap - busyMins);
+        var canLec = Math.max(0, Math.floor(availMins / realMin));
+        return { busyCount: busyCount, busyMins: busyMins, availMins: availMins, canLec: canLec };
+      }
+
+      function renderTimetable() {
+        var tbl = document.getElementById("timetable");
+        tbl.innerHTML = "";
+
+        var thead = document.createElement("thead");
+        var headTr = document.createElement("tr");
+        var thTime = document.createElement("th");
+        thTime.className = "time-col";
+        thTime.textContent = "시간";
+        headTr.appendChild(thTime);
+
+        for (var d = 0; d < DAYS.length; d++) {
+          var th = document.createElement("th");
+          th.textContent = DAYS[d];
+          headTr.appendChild(th);
+        }
+        thead.appendChild(headTr);
+        tbl.appendChild(thead);
+
+        var tbody = document.createElement("tbody");
+        for (var h = 0; h < HOURS.length; h++) {
+          var hr = HOURS[h];
+          var tr = document.createElement("tr");
+          var thH = document.createElement("th");
+          thH.className = "time-col";
+          thH.textContent = (hr < 10 ? "0" + hr : hr) + ":00";
+          tr.appendChild(thH);
+
+          for (var d = 0; d < DAYS.length; d++) {
+            (function (dayName, hourVal) {
+              var td = document.createElement("td");
+              var key = dayName + "_" + hourVal;
+              var active = !!busySet[key];
+              td.className = active ? "slot busy" : "slot";
+              td.textContent = active ? "불가" : "";
+              td.addEventListener("click", function () {
+                if (busySet[key]) {
+                  delete busySet[key];
+                } else {
+                  busySet[key] = true;
+                }
+                renderTimetable();
+                calculateAll();
+              });
+              tr.appendChild(td);
+            })(DAYS[d], hr);
+          }
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+      }
+
+      function calculateAll() {
+        runCount++;
+        var startStr = document.getElementById("missedStartDate").value || "2026-11-24";
+        var calcStr = document.getElementById("calcDate").value || "2026-12-01";
+        var rule = document.getElementById("uploadRule").value || "all";
+        var sessions = Math.max(1, numVal("dailySessions", 4));
+        var lecMin = Math.max(10, numVal("lecMin", 50));
+        var speed = parseFloat(document.getElementById("speed").value) || 1.8;
+        var realMin = Math.max(10, Math.round(lecMin / speed));
+        var dayCap = Math.max(30, numVal("dayCap", 360));
+        var maxWeeks = Math.max(1, numVal("maxSimWeeks", 4));
+
+        var sParts = startStr.split("-");
+        var cParts = calcStr.split("-");
+        var sMs = Date.UTC(Number(sParts[0]), Number(sParts[1]) - 1, Number(sParts[2]));
+        var cMs = Date.UTC(Number(cParts[0]), Number(cParts[1]) - 1, Number(cParts[2]));
+
+        var diffDays = Math.floor((cMs - sMs) / 86400000) + 1;
+        if (isNaN(diffDays) || diffDays < 1) diffDays = 1;
+
+        var factor = weeklyUploadFactor(rule);
+        var backlogLectures = Math.max(1, Math.round(diffDays * factor * sessions));
+
+        document.getElementById("dateCalcNote").textContent =
+          startStr + " ~ " + calcStr + " (" + diffDays + "일간) × 하루 " + sessions +
+          "회차 기준 밀린 강의 약 " + backlogLectures + "강";
+
+        // 기준일 이후 매일 본강의 누적 vs 내 소화량 누적
+        var cDateLocal = new Date(Number(cParts[0]), Number(cParts[1]) - 1, Number(cParts[2]));
+        var totalNeed = backlogLectures;
+        var totalDone = 0;
+        var catchupText = null;
+        var catchupDay = 0;
+        var maxDays = maxWeeks * 7;
+
+        for (var step = 1; step <= maxDays; step++) {
+          totalNeed += sessions * factor;
+          var koDay = getKoDayByOffset(cDateLocal, step);
+          var cap = getDayCapacity(koDay, realMin, dayCap);
+          totalDone += cap.canLec;
+
+          if (!catchupText && totalDone >= totalNeed) {
+            catchupDay = step;
+            catchupText = addDaysText(calcStr, step) + " (" + step + "일 뒤)";
+            break;
+          }
+        }
+
+        var cTitle = document.getElementById("catchupTitle");
+        var cSub = document.getElementById("catchupSub");
+        if (catchupText) {
+          cTitle.className = "catchup-title";
+          cTitle.textContent = "본강의 따라잡는 예상 날: " + catchupText;
+          cSub.textContent =
+            "기준일 밀린 " + backlogLectures + "강 + 이후 새로 쌓이는 본강의를 모두 소화해 따라잡는 예상 시점입니다.";
+        } else {
+          cTitle.className = "catchup-title catchup-warn";
+          cTitle.textContent = maxWeeks + "주 안에 본강의를 따라잡기 어렵습니다";
+          cSub.textContent =
+            maxWeeks + "주 기준 예상 누적 강의 약 " + Math.round(totalNeed) + "강 중 " + totalDone +
+            "강 소화 가능. 공부 불가 칸을 줄이거나 배속·하루 최대 시간을 늘려보세요.";
+        }
+
+        // 월~일 요일별 계획 생성
+        var cursor = 0;
+        var totalPlannedMins = 0;
+        var gridHtml = "";
+
+        for (var d = 0; d < DAYS.length; d++) {
+          var day = DAYS[d];
+          var capInfo = getDayCapacity(day, realMin, dayCap);
+          var remain = backlogLectures - cursor;
+          var assigned = Math.min(capInfo.canLec, Math.max(0, remain));
+          var startIdx = cursor + 1;
+          var endIdx = cursor + assigned;
+          cursor += assigned;
+
+          var usedMins = assigned * realMin;
+          totalPlannedMins += usedMins;
+
+          var itemLine = assigned > 0
+            ? ("밀린 강의 #" + startIdx + (assigned > 1 ? " ~ #" + endIdx : ""))
+            : "배정된 강의 없음";
+
+          gridHtml += "<div class='plan-card'>";
+          gridHtml += "<div class='plan-day'>" + day + "요일</div>";
+          gridHtml += "<div class='plan-lec'>" + assigned + "강</div>";
+          gridHtml += "<div class='plan-time'>불가 " + capInfo.busyMins + "분(" + capInfo.busyCount +
+                      "칸) · 가능 " + capInfo.availMins + "분<br>예상 소요 " + usedMins + "분</div>";
+          gridHtml += "<div class='plan-items'>" + itemLine + "</div>";
+          gridHtml += "</div>";
+        }
+
+        var leftCount = Math.max(0, backlogLectures - cursor);
+        document.getElementById("summary").textContent =
+          speed + "배속 기준 1강 약 " + realMin + "분 · 현재 밀린 " + backlogLectures +
+          "강 중 이번 주 요일별 배정 " + cursor + "강 (" + totalPlannedMins + "분)";
+        document.getElementById("planGrid").innerHTML = gridHtml;
+
+        var leftBox = document.getElementById("leftoverBox");
+        if (leftCount === 0) {
+          leftBox.innerHTML = "<strong>이번 주 정리 완료:</strong> 입력한 요일별 가능 시간 안에 현재 밀린 " + backlogLectures + "강을 모두 넣었습니다.";
+        } else {
+          leftBox.innerHTML =
+            "<strong>이번 주 시간표로 못 끝내고 남는 강의 (" + leftCount + "강):</strong> " +
+            (catchupText ? ("위 예상 시점(" + catchupText + ")까지 이어서 따라잡게 됩니다.") : "시간표나 배속 조정이 필요합니다.");
+        }
+
+        document.getElementById("debugTxt").textContent = "계산 완료 (" + runCount + "회 실행됨)";
+      }
+
+      document.getElementById("calcBtn").addEventListener("click", calculateAll);
+      document.getElementById("clearBtn").addEventListener("click", function () {
+        busySet = {};
+        renderTimetable();
+        calculateAll();
+      });
+
+      renderTimetable();
+      calculateAll();
+    })();
+  </script>
+</body>
+</html>
